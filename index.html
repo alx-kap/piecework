@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Piecework jigsaw table</title>
+<meta name="description" content="A 3D browser jigsaw puzzle game. Choose a famous painting or your own picture, have it die-cut into about 250 or 500 pieces in a ribbon, random or wave cut, then drag, rotate and snap the pieces together on a wooden table. Looks like a real cardboard puzzle on a felt mat. Also called an online jigsaw, photo puzzle maker or virtual puzzle table.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#17181a;--soft:#5c5f66;--line:#dcdddf;--paper:#fff;--blue:#1d4ed0;--wash:#f1f2f3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:light;background:#3a2a1e;color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,label{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 45% 40%,transparent 50%,rgba(12,8,5,.42))}
+#rect{position:fixed;border:1.5px solid #fff;background:rgba(255,255,255,.14);pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Puzzle table"></canvas><div id="shade"></div><div id="rect" hidden></div>
+
+<style>
+#setup{position:fixed;inset:0 auto 0 0;width:min(420px,100%);background:var(--paper);display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.3,.7,.2,1),visibility .5s}
+#setup.away{transform:translateX(-102%);visibility:hidden}
+#setup .in{flex:1;overflow-y:auto;padding:26px 28px 20px}
+#setup h1{font-size:34px;line-height:1.05;letter-spacing:-.025em;font-weight:700;margin:0 0 22px}
+#setup fieldset{border:0;padding:0;margin:0 0 22px}
+#setup legend{font-weight:600;padding:0;margin-bottom:8px}
+#pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#pics button{aspect-ratio:4/3;background:var(--wash) center/cover;position:relative}
+#pics button[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:1px;z-index:1}
+#cap{margin:9px 0 0;font-size:14px;color:var(--soft);min-height:1.45em}#cap b{color:var(--ink);font-weight:600}
+#own{display:flex;align-items:center;gap:10px;min-height:46px;margin-top:10px;border:1px solid var(--line);padding:0 14px;cursor:pointer;font-weight:500}
+#own:hover{border-color:var(--ink)}#own small{margin-left:auto;color:var(--soft);font-size:13px;white-space:nowrap}
+#file{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}#file:focus-visible+#own{outline:2px solid var(--blue);outline-offset:2px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line)}
+.opts.two{grid-template-columns:1fr 1fr}
+.opts button{min-height:46px;border-left:1px solid var(--line);text-align:left;padding:9px 12px;line-height:1.25}
+.opts button:first-child{border-left:0}.opts button:hover{background:var(--wash)}
+.opts button[aria-pressed=true]{background:var(--ink);color:#fff}
+.opts small{display:block;font-size:13px;color:var(--soft)}.opts [aria-pressed=true] small{color:#c9ccd2}
+.opts b{font-weight:600}.opts .big{font-size:24px;letter-spacing:-.02em;font-weight:600}
+.opts svg{display:block;width:100%;height:auto;margin-bottom:7px;fill:none;stroke:currentColor;stroke-width:.05}
+.opts i{display:block;height:26px;margin-bottom:7px}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.sw input{appearance:none;width:42px;height:24px;margin:0;background:#b9bcc2;border-radius:12px;position:relative;flex:none;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff;transition:transform .15s}
+.sw input:checked{background:var(--blue)}.sw input:checked::after{transform:translateX(18px)}
+.sw small{display:block;font-size:13px;color:var(--soft)}
+#foot{padding:14px 28px max(18px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.go{display:block;width:100%;min-height:52px;background:var(--blue);color:#fff;font-weight:600;font-size:17px}
+.go:hover{background:#163fab}.go:disabled{background:#9aa0ab}
+#resume{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);padding:8px 12px 8px 8px;margin-bottom:10px;line-height:1.3}
+#resume:hover{border-color:var(--ink)}#resume img{width:64px;height:46px;object-fit:cover}#resume small{display:block;font-size:13px;color:var(--soft)}
+@media(max-width:700px){#setup{inset:auto 0 0 0;width:100%;height:64%;border-radius:10px 10px 0 0}/* the rounding also keeps Chromium from dropping the canvas behind an opaque sheet */#setup.away{transform:translateY(102%)}#setup .in{padding:18px 16px 10px}#setup h1{font-size:26px;margin-bottom:14px}#foot{padding:10px 16px max(12px,env(safe-area-inset-bottom))}}
+</style>
+<section id="setup" aria-label="New puzzle"><div class="in">
+<h1>Piecework</h1>
+<fieldset><legend>Picture</legend><div id="pics"></div><p id="cap"></p>
+<input id="file" type="file" accept="image/*"><label id="own" for="file"><svg class="i"><use href="#s-pic"/></svg>Use your own picture<small>or drop one here</small></label></fieldset>
+<fieldset><legend>Size</legend><div class="opts two" id="size"></div></fieldset>
+<fieldset><legend>Cut</legend><div class="opts" id="style"></div></fieldset>
+<fieldset><legend>Table</legend><div class="opts" id="table"></div></fieldset>
+<label class="sw"><input type="checkbox" id="turn"><span>Scatter pieces turned<small>Harder, like tipping out a real box</small></span></label>
+</div><div id="foot"><button id="resume" hidden><img alt=""><span><b></b><small></small></span></button><button class="go" id="start" disabled>Setting the table…</button></div></section>
+
+<style>
+.hud{position:fixed;transition:opacity .3s,visibility .3s}
+body:not(.playing) .hud{opacity:0;visibility:hidden}
+#info{left:16px;top:max(14px,env(safe-area-inset-top));color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.75);pointer-events:none;line-height:1.3;max-width:44vw}
+#info b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#info span{font-size:14px;font-variant-numeric:tabular-nums}
+body.won #tools{display:none}
+.bar{display:flex;background:var(--paper);box-shadow:0 2px 14px rgba(0,0,0,.35)}
+.bar button{min-width:48px;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 13px;border-left:1px solid var(--line);font-weight:500;font-size:15px;white-space:nowrap}
+.bar button:first-child{border-left:0}.bar button:hover{background:var(--wash)}.bar button[aria-pressed=true]{background:var(--ink);color:#fff}
+.bar button:focus-visible{outline-offset:-3px}
+#tr{right:16px;top:max(14px,env(safe-area-inset-top))}
+#tools{left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
+#zoom{right:16px;bottom:84px;flex-direction:column}#zoom button{border-left:0;border-top:1px solid var(--line)}#zoom button:first-child{border-top:0}
+@media(max-width:1000px){#tools span{display:none}}
+#tip{left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));background:var(--ink);color:#fff;padding:10px 16px;font-size:15px;width:max-content;max-width:min(560px,calc(100vw - 32px));text-align:center}
+@media(max-width:1000px){#tip{top:78px}}
+#tip:empty{display:none}
+#ref{margin:0;right:16px;top:78px;width:min(232px,42vw);background:#fff;padding:7px;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:grab;touch-action:none}
+#ref.big{width:min(760px,80vw)}#ref img{display:block;width:100%;pointer-events:none}
+#ref button{position:absolute;right:7px;top:7px;width:44px;height:44px;background:rgba(255,255,255,.92);display:grid;place-items:center}
+#done{left:50%;bottom:32px;transform:translateX(-50%);background:var(--paper);padding:22px 26px;width:min(430px,calc(100vw - 32px));box-shadow:0 8px 40px rgba(0,0,0,.5)}
+#done h2{margin:0 0 4px;font-size:30px;line-height:1.1;letter-spacing:-.02em}#done p{margin:0 0 18px;color:var(--soft)}
+.row{display:flex;gap:10px}.row .go{flex:1}.ghost{min-height:52px;padding:0 18px;border:1px solid var(--line);font-weight:500}.ghost:hover{border-color:var(--ink)}
+dialog{border:0;padding:26px 28px;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;color:var(--ink);background:#fff;box-shadow:0 10px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(15,10,6,.5)}dialog h2{margin:0 0 14px;font-size:26px;letter-spacing:-.02em}
+dialog dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);margin:0 0 18px}
+dialog dt,dialog dd{margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:15px}dialog dt{font-weight:600;padding-right:14px}
+dialog .opts{margin-bottom:18px}dialog .opts button{text-align:center}dialog p{margin:0 0 8px;font-weight:600}
+</style>
+<div class="hud" id="info"><b></b><span></span></div>
+<div class="hud" id="tip" role="status"></div>
+<div class="hud bar" id="tr"><button id="b-sound" aria-label="Sound" title="Sound"><svg class="i"><use href="#s-snd"/></svg></button><button id="b-help" aria-label="Controls" title="Controls (?)"><svg class="i"><use href="#s-help"/></svg></button><button id="b-new">New puzzle</button></div>
+<div class="hud bar" id="tools"></div>
+<div class="hud bar" id="zoom"><button id="b-in" aria-label="Zoom in" title="Zoom in (+)"><svg class="i"><path d="M11 4v14M4 11h14"/></svg></button><button id="b-fit" aria-label="Fit the table" title="Fit everything (F)"><svg class="i"><use href="#s-fit"/></svg></button><button id="b-out" aria-label="Zoom out" title="Zoom out (-)"><svg class="i"><path d="M4 11h14"/></svg></button></div>
+<figure class="hud" id="ref" hidden><img alt="The finished picture"><button aria-label="Close the picture"><svg class="i"><path d="M5 5l12 12M17 5L5 17"/></svg></button></figure>
+<section class="hud" id="done" hidden><h2>Finished</h2><p></p><div class="row"><button class="go" id="again">New puzzle</button><button class="ghost" id="admire">Keep looking</button></div></section>
+<dialog id="help"><h2>Controls</h2><dl id="keys"></dl><p>Two-finger scroll or mouse wheel</p><div class="opts" id="wheel"></div><button class="go" id="h-ok">Back to the puzzle</button></dialog>
+
+<svg hidden width="0" height="0"><defs>
+<g id="s-pic"><path d="M3 4h16v14H3zM3 15l5-5 4 4 3-3 4 4"/><circle cx="14" cy="8" r="1.2"/></g>
+<g id="s-snd"><path d="M4 9v4h3l5 4V5L7 9zM15 8.500q2 2.500 0 5M17.500 6q4 5 0 10"/></g>
+<g id="s-mute"><path d="M4 9v4h3l5 4V5L7 9zM15 9l4 4M19 9l-4 4"/></g>
+<g id="s-help"><circle cx="11" cy="11" r="8"/><path d="M8.800 8.800q0-2.300 2.300-2.300t2.300 2.100q0 1.500-2.300 2.700v1M11.100 15v.1"/></g>
+<g id="s-fit"><path d="M4 8V4h4M14 4h4v4M18 14v4h-4M8 18H4v-4"/></g>
+<g id="s-edge"><path d="M4 18V4h14M8.500 18V8.500H18"/></g>
+<g id="s-tidy"><path d="M4 4h5v5H4zM13 4h5v5h-5zM4 13h5v5H4zM13 13h5v5h-5z"/></g>
+<g id="s-guide"><path d="M4 5h14v12H4z" stroke-dasharray="2.500 2.500"/><path d="M8 11l2.200 2.200L14.500 9"/></g>
+<g id="s-hint"><path d="M8 15.500h6M9 18.500h4M8 15.500c0-2-2.500-3-2.500-6.300a5.500 5.500 0 0 1 11 0c0 3.300-2.500 4.300-2.500 6.300"/></g>
+<g id="s-sel"><path d="M4 4h12v12H4z" stroke-dasharray="2.500 2.500"/><path d="M12 12l7 3-3 1-1 3z" fill="currentColor"/></g>
+<g id="s-tilt"><path d="M6 6h10l3 10H3zM11 6v10"/></g>
+<g id="s-rot"><path d="M17.500 11a6.500 6.500 0 1 1-2-4.700M17 3v4h-4"/></g>
+</defs></svg>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="cut.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body></html>
